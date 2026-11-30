@@ -82,6 +82,26 @@ Current sample ids are `AL`, `AK`, and `AZ` for states, and `NE`, `SE`, and `MW`
 
 ## Local development
 
+### Regions-only local server
+
+Start MongoDB on `localhost:27017`, then run this command from the repository
+root with the project's Python environment activated.
+
+```powershell
+python -m flask --app server.regions_app:create_app run --host 127.0.0.1 --port 8000
+```
+
+This entry point selects local MongoDB and stores data in `seDB`. It exposes
+`/regions`, `/regions/{region_id}`, and `/regions/{region_id}/states`, with
+Swagger UI at `http://127.0.0.1:8000/` and the schema at `/swagger.json`.
+Run it in a separate process from the full API server. The full API continues
+to use its existing `CLOUD_MONGO` setting.
+
+The nested states endpoint and region deletion guard read the local `states`
+collection. Cloud states are not copied to the local database. Region sample
+data is inserted automatically when the local regions collection is empty.
+The server returns HTTP 503 when local MongoDB cannot be reached.
+
 From the repository root:
 
 ```bash
