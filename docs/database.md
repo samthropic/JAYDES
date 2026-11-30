@@ -102,6 +102,11 @@ collection. Cloud states are not copied to the local database. Region sample
 data is inserted automatically when the local regions collection is empty.
 The server returns HTTP 503 when local MongoDB cannot be reached.
 
+`GET /health` pings local MongoDB without seeding or changing collections.
+It returns HTTP 200 with `{"api": "up", "database": "up"}` when MongoDB
+responds, or HTTP 503 with `{"api": "up", "database": "down"}` when the
+connection fails. This route is included in the local server's Swagger UI.
+
 From the repository root:
 
 ```bash
