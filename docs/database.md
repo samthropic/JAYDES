@@ -51,8 +51,9 @@ Not in the repository yet. Jacob adds this collection.
 
 ### `properties`
 
-Stored in the `properties` collection. `PROPERTY_TEST_DATA` in
-`properties/query.py` is inserted when the collection is empty.
+Stored in the `properties` collection. Property query operations do not insert
+sample records when the collection is empty. `PROPERTY_TEST_DATA` in
+`data/db_fixture.py` provides sample records for tests that need them.
 
 | Field | Required | Notes |
 |-------|----------|--------|
@@ -140,7 +141,11 @@ Each of those test runs uses `data/db_fixture.py`. Before a test, it clears prop
 
 ## Seeding
 
-`states.query` and `regions.query` insert their mock dictionaries the first time a read finds an empty collection. There is no separate seed script. The rows below are what that insert writes.
+`states.query`, `regions.query`, and `neighborhoods.query` insert mock
+records when a read finds the corresponding collection empty. Property query
+operations do not seed records; tests load property samples explicitly through
+`data.db_fixture.seed_properties()`. There is no separate seed script. The
+table lists the sample-data sources.
 
 | Collection | Source | What to load |
 |------------|--------|----------------|
@@ -148,7 +153,7 @@ Each of those test runs uses `data/db_fixture.py`. Before a test, it clears prop
 | `regions` | `REGION_TEST_DATA` in `regions/query.py` | `NE`, `SE`, `MW`, including `name`, `population`, and `description`. The dictionary key becomes `id`. |
 | `states` (coordinates) | `states/raw_data/states.csv` | Columns `Abbrev`, `Latitude`, `Longitude`, `State`. `states.load.load_state_coordinates()` supplies lat/long for matching seed rows. |
 | `neighborhoods` | `neighborhoods/query.py`, when it exists | At least five neighborhoods whose `state_id` is `AL`, `AK`, or `AZ`. |
-| `properties` | `PROPERTY_TEST_DATA` in `properties/query.py` | At least five properties; the dictionary key becomes `id`. The referenced neighborhood ids must exist in the neighborhoods collection. |
+| `properties` (tests) | `PROPERTY_TEST_DATA` in `data/db_fixture.py` | Five sample properties; the dictionary key becomes `id`. Test setup loads them explicitly. The referenced neighborhood ids must exist in the neighborhoods collection. |
 
 `data/bkup/games.json` and `data/bkup/users.json` are backups of the old `gamesDB` database. They are not seed data for this API. Do not import them into `seDB`.
 
