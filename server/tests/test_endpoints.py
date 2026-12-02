@@ -15,6 +15,8 @@ from unittest.mock import patch
 import pytest
 
 from server import endpoints as ep
+import data.db_connect as dbc
+from data.db_fixture import PROPERTY_TEST_DATA, clear_properties
 import neighborhoods.query as nqry
 import properties.query as pqry
 import regions.query as rqry
@@ -59,7 +61,7 @@ def test_stats():
     assert stats['states'] == len(sqry.STATE_TEST_DATA)
     assert stats['regions'] == len(rqry.REGION_TEST_DATA)
     assert stats['neighborhoods'] == len(nqry.NEIGHBORHOOD_TEST_DATA)
-    assert stats['properties'] == len(pqry.PROPERTY_TEST_DATA)
+    assert stats['properties'] == len(PROPERTY_TEST_DATA)
 
 
 def test_stats_in_swagger():
@@ -568,6 +570,26 @@ def test_get_properties():
         assert 'id' in prop
         assert 'address' in prop
         assert 'neighborhood_id' in prop
+
+
+def test_empty_properties_stay_empty_through_api_operations():
+    clear_properties()
+
+    assert TEST_CLIENT.get(ep.PROPERTIES_EP).status_code == OK
+    assert TEST_CLIENT.get(
+        f'{ep.PROPERTIES_EP}/search?min_price=0'
+    ).status_code == OK
+    assert TEST_CLIENT.get(
+        f'{ep.PROPERTIES_EP}/prop-001'
+    ).status_code == NOT_FOUND
+    assert TEST_CLIENT.patch(
+        f'{ep.PROPERTIES_EP}/prop-001', json={'price': 100}
+    ).status_code == NOT_FOUND
+    assert TEST_CLIENT.delete(
+        f'{ep.PROPERTIES_EP}/prop-001'
+    ).status_code == NOT_FOUND
+
+    assert dbc.read(pqry.PROPERTIES_COLLECTION) == []
 
 
 def test_search_properties_by_price():

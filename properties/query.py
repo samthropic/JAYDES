@@ -14,75 +14,6 @@ UPDATABLE_FIELDS = (
     "latitude", "longitude",
 )
 
-PROPERTY_TEST_DATA = {
-    "prop-001": {
-        "address": "125 Perry Street, New York, NY",
-        "neighborhood_id": "73a1b2c3-d4e5-6f7a-8b9c-0123456789ab",
-        "price": 1850000,
-        "bedrooms": 2,
-        "bathrooms": 2,
-        "latitude": 40.7358,
-        "longitude": -74.0068,
-    },
-    "prop-002": {
-        "address": "210 West 89th Street, New York, NY",
-        "neighborhood_id": "84b2c3d4-e5f6-7a8b-9c0d-123456789abc",
-        "price": 2450000,
-        "bedrooms": 3,
-        "bathrooms": 2,
-        "latitude": 40.7901,
-        "longitude": -73.9745,
-    },
-    "prop-003": {
-        "address": "184 Bedford Avenue, Brooklyn, NY",
-        "neighborhood_id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
-        "price": 1350000,
-        "bedrooms": 2,
-        "bathrooms": 2,
-        "latitude": 40.7163,
-        "longitude": -73.9582,
-    },
-    "prop-004": {
-        "address": "52 8th Avenue, Brooklyn, NY",
-        "neighborhood_id": "5f8a3c2b-1e9d-4a7b-8c6d-2f3e4a5b6c7d",
-        "price": 1950000,
-        "bedrooms": 3,
-        "bathrooms": 2,
-        "latitude": 40.6761,
-        "longitude": -73.9734,
-    },
-    "prop-005": {
-        "address": "31-18 Broadway, Queens, NY",
-        "neighborhood_id": "9a8b7c6d-5e4f-3a2b-1c0d-9e8f7a6b5c4d",
-        "price": 875000,
-        "bedrooms": 2,
-        "bathrooms": 1,
-        "latitude": 40.7601,
-        "longitude": -73.9242,
-    },
-}
-
-
-TEST_PROPERTY = {
-    "property_id": "prop-test",
-    "address": "1 Test Street, Test City, NY",
-    "neighborhood_id": "test-neighborhood",
-    "price": 250000,
-    "bedrooms": 3,
-    "bathrooms": 2,
-    "latitude": 40.7128,
-    "longitude": -74.0060,
-}
-
-
-def _ensure_seeded():
-    """Insert the sample properties when the collection is empty."""
-    dbc.connect_db()
-    if dbc.read(PROPERTIES_COLLECTION):
-        return
-    for property_id, data in PROPERTY_TEST_DATA.items():
-        dbc.create(PROPERTIES_COLLECTION, {ID: property_id, **data})
-
 
 def read(property_id: str = None):
     """
@@ -93,7 +24,6 @@ def read(property_id: str = None):
         return None
     cached = cache.get(PROPERTIES_CACHE)
     if cached is None:
-        _ensure_seeded()
         cache.put(PROPERTIES_CACHE, dbc.read(PROPERTIES_COLLECTION))
         cached = cache.get(PROPERTIES_CACHE)
     if property_id is None:
@@ -187,7 +117,6 @@ def search(
         print("Database is down.")
         return None
 
-    _ensure_seeded()
     return dbc.read(PROPERTIES_COLLECTION, filt=filters)
 
 
@@ -303,7 +232,6 @@ def update(property_id: str, changes: dict):
     unknown = set(changes) - set(UPDATABLE_FIELDS)
     if unknown:
         raise ValueError(f"Cannot update fields: {sorted(unknown)}.")
-    _ensure_seeded()
     property_record = dbc.read_one(PROPERTIES_COLLECTION, {ID: property_id})
     if property_record is None:
         return None
@@ -330,7 +258,6 @@ def delete(property_id: str):
     if not is_db_up():
         print("Database is down.")
         return None
-    _ensure_seeded()
     deleted = dbc.delete(PROPERTIES_COLLECTION, {ID: property_id}) > 0
     if deleted:
         cache.invalidate(PROPERTIES_CACHE)

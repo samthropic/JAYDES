@@ -3,6 +3,7 @@ from unittest.mock import patch
 import pytest
 
 import data.db_connect as dbc
+from data.db_fixture import PROPERTY_TEST_DATA, clear_properties
 import properties.query as qry
 
 
@@ -66,7 +67,6 @@ def test_update_missing_property_returns_none():
 
 
 def test_delete_property():
-    qry.read()
     assert qry.delete("prop-001") is True
     assert "prop-001" not in {prop["id"] for prop in qry.read()}
     assert qry.delete("prop-001") is False
@@ -102,7 +102,7 @@ def test_each_property_has_required_fields():
         "longitude",
     }
 
-    for property_id, property_data in qry.PROPERTY_TEST_DATA.items():
+    for property_id, property_data in PROPERTY_TEST_DATA.items():
         assert isinstance(property_id, str)
         assert property_id
         assert required_fields <= property_data.keys()
@@ -119,8 +119,8 @@ def test_property_exists_and_read_returns_record():
 
 def test_read_returns_seeded_properties():
     properties = qry.read()
-    assert len(properties) == len(qry.PROPERTY_TEST_DATA)
-    assert {prop["id"] for prop in properties} == set(qry.PROPERTY_TEST_DATA)
+    assert len(properties) == len(PROPERTY_TEST_DATA)
+    assert {prop["id"] for prop in properties} == set(PROPERTY_TEST_DATA)
     assert all(dbc.MONGO_ID not in prop for prop in properties)
 
 
@@ -162,10 +162,7 @@ def test_search_by_bathrooms(min_bathrooms, max_bathrooms, expected_ids):
 
 
 def test_search_combines_filters_in_one_database_read():
-    qry.read()
-    with patch("properties.query._ensure_seeded"), patch(
-        "properties.query.dbc.read", wraps=dbc.read
-    ) as read:
+    with patch("properties.query.dbc.read", wraps=dbc.read) as read:
         properties = qry.search(
             min_price=1350000,
             max_price=2000000,
@@ -182,6 +179,22 @@ def test_search_combines_filters_in_one_database_read():
             "bathrooms": {"$lte": 2},
         },
     )
+
+
+@pytest.mark.parametrize("operation", ["read", "search", "update", "delete"])
+def test_empty_collection_stays_empty_after_query_operations(operation):
+    clear_properties()
+
+    if operation == "read":
+        assert qry.read() == []
+    elif operation == "search":
+        assert qry.search_by_price(min_price=0) == []
+    elif operation == "update":
+        assert qry.update("prop-001", {"price": 100}) is None
+    else:
+        assert qry.delete("prop-001") is False
+
+    assert dbc.read(qry.PROPERTIES_COLLECTION) == []
 
 
 @pytest.mark.parametrize(

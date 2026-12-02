@@ -1,5 +1,5 @@
 """
-Load a known set of states and regions into seDB for tests.
+Load a known set of states, regions, and properties into seDB for tests.
 """
 import data.cache as cache
 import data.db_connect as dbc
@@ -7,6 +7,54 @@ import neighborhoods.query as nqry
 import properties.query as pqry
 import regions.query as rqry
 import states.query as sqry
+
+PROPERTY_TEST_DATA = {
+    "prop-001": {
+        "address": "125 Perry Street, New York, NY",
+        "neighborhood_id": "73a1b2c3-d4e5-6f7a-8b9c-0123456789ab",
+        "price": 1850000,
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "latitude": 40.7358,
+        "longitude": -74.0068,
+    },
+    "prop-002": {
+        "address": "210 West 89th Street, New York, NY",
+        "neighborhood_id": "84b2c3d4-e5f6-7a8b-9c0d-123456789abc",
+        "price": 2450000,
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "latitude": 40.7901,
+        "longitude": -73.9745,
+    },
+    "prop-003": {
+        "address": "184 Bedford Avenue, Brooklyn, NY",
+        "neighborhood_id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+        "price": 1350000,
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "latitude": 40.7163,
+        "longitude": -73.9582,
+    },
+    "prop-004": {
+        "address": "52 8th Avenue, Brooklyn, NY",
+        "neighborhood_id": "5f8a3c2b-1e9d-4a7b-8c6d-2f3e4a5b6c7d",
+        "price": 1950000,
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "latitude": 40.6761,
+        "longitude": -73.9734,
+    },
+    "prop-005": {
+        "address": "31-18 Broadway, Queens, NY",
+        "neighborhood_id": "9a8b7c6d-5e4f-3a2b-1c0d-9e8f7a6b5c4d",
+        "price": 875000,
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "latitude": 40.7601,
+        "longitude": -73.9242,
+    },
+}
 
 
 def clear_properties():
@@ -46,7 +94,12 @@ def seed_neighborhoods():
 
 
 def seed_properties():
-    pqry._ensure_seeded()
+    for property_id, data in PROPERTY_TEST_DATA.items():
+        dbc.create(
+            pqry.PROPERTIES_COLLECTION,
+            {pqry.ID: property_id, **data},
+        )
+    cache.invalidate(pqry.PROPERTIES_CACHE)
 
 
 def clear_all():

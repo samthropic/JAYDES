@@ -1,6 +1,9 @@
 import pytest
 
-from data.db_fixture import clear_properties as clear_property_collection
+from data.db_fixture import (
+    clear_properties as clear_property_collection,
+    seed_properties,
+)
 
 
 @pytest.fixture
@@ -20,5 +23,6 @@ def test_property():
 @pytest.fixture(autouse=True)
 def isolated_properties_collection():
     clear_property_collection()
+    seed_properties()
     yield
     clear_property_collection()
