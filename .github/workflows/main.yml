@@ -44,9 +44,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
-
-      - name: Deploy to PythonAnywhere
-        run: ./deploy.sh
-        env:
-          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+      - name: Deploy to PythonAnywhere via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ssh.pythonanywhere.com
+          username: samthropic
+          key: ${{ secrets.PA_SSH_KEY }}
+          script: |
+            export API_TOKEN="${{ secrets.PA_API_TOKEN }}"
+            cd /home/samthropic/JAYDES
+            ./rebuild.sh
