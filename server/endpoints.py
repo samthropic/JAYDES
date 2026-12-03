@@ -256,9 +256,9 @@ class Stats(Resource):
     @api.response(HTTPStatus.OK.value, 'Success', stats_model)
     @api.response(HTTPStatus.SERVICE_UNAVAILABLE.value, 'Database is down')
     def get(self):
-        """
-        Return how many states, regions, neighborhoods, and properties are
-        stored. HTTP 503 when MongoDB is unavailable.
+        """Return counts of states, regions, neighborhoods, and properties.
+
+        Returns HTTP 503 when MongoDB is unavailable.
         """
         if not dbc.is_db_up():
             raise wz.ServiceUnavailable('Database may be down.')
