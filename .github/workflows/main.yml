@@ -44,7 +44,22 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # --- DELETE START: remove this step once PA_SSH_KEY is set ---
+      - name: Check if SSH key is configured
+        id: check_ssh
+        env:
+          PA_SSH_KEY: ${{ secrets.PA_SSH_KEY }}
+        run: |
+          if [ -n "$PA_SSH_KEY" ]; then
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+          fi
+      # --- DELETE END ---
+
       - name: Deploy to PythonAnywhere via SSH
+        # DELETE this `if:` line once PA_SSH_KEY is set:
+        if: steps.check_ssh.outputs.has_key == 'true'
         uses: appleboy/ssh-action@v1
         with:
           host: ssh.pythonanywhere.com
@@ -53,4 +68,15 @@ jobs:
           script: |
             export API_TOKEN="${{ secrets.PA_API_TOKEN }}"
             cd /home/samthropic/JAYDES
-            ./rebuild.sh
+            bash ./rebuild.sh
+
+      # --- DELETE START: remove both fallback steps once PA_SSH_KEY is set ---
+      - uses: actions/checkout@v2
+        if: steps.check_ssh.outputs.has_key != 'true'
+
+      - name: Deploy to PythonAnywhere
+        if: steps.check_ssh.outputs.has_key != 'true'
+        run: ./deploy.sh
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+      # --- DELETE END ---
