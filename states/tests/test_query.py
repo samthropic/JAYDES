@@ -290,3 +290,21 @@ def test_create_rejects_bad_area():
                    TEST_ST['name'],
                    TEST_ST['region_id'])
     assert qry.read_one(TEST_ST['state_code']) is None
+
+
+def test_create_trims_name_and_capital():
+    qry.create(TEST_ST['state_code'],
+               TEST_ST['population'],
+               '  Test Capital ',
+               TEST_ST['area_sq_miles'],
+               ' Test State  ',
+               TEST_ST['region_id'])
+    state = qry.read_one(TEST_ST['state_code'])
+    assert state['name'] == 'Test State'
+    assert state['capital'] == 'Test Capital'
+
+
+def test_update_trims_name_and_capital():
+    state = qry.update('AL', {'name': ' Alabama ', 'capital': ' Montgomery '})
+    assert state['name'] == 'Alabama'
+    assert state['capital'] == 'Montgomery'
