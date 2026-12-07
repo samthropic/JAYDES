@@ -103,6 +103,31 @@ longitude between -180 and 180. `PATCH /states/{state_id}` can change either
 one, but a state must always end up with both set. A missing partner, an
 out-of-range value, or a non-numeric value returns HTTP 400.
 
+### Example state requests
+
+Create a state (`name` and `capital` are trimmed of extra spaces):
+
+```bash
+curl -X POST http://127.0.0.1:8000/states \
+  -H "Content-Type: application/json" \
+  -d '{"id": "TX", "name": "Texas", "capital": "Austin",
+       "population": 29145505, "area_sq_miles": 268596, "region_id": "SE"}'
+```
+
+Change one field of a state:
+
+```bash
+curl -X PATCH http://127.0.0.1:8000/states/TX \
+  -H "Content-Type: application/json" \
+  -d '{"population": 30000000}'
+```
+
+Delete a state (returns 204, or 409 if it still has neighborhoods):
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/states/TX
+```
+
 ## Response formats
 
 List endpoints wrap the collection in a labeled object:

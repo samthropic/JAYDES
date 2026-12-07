@@ -219,9 +219,9 @@ def create(
         return None
     doc = {
         "population": population,
-        "capital": capital,
+        "capital": capital.strip(),
         "area_sq_miles": area_sq_miles,
-        "name": name,
+        "name": name.strip(),
         "region_id": region_id,
     }
     if latitude is not None and longitude is not None:
@@ -269,6 +269,9 @@ def update(state_code: str, changes: dict):
         _check_coordinates(latitude, longitude)
     if not exists(state_code):
         return None
+    for field in ('name', 'capital'):
+        if field in changes:
+            changes[field] = changes[field].strip()
     if changes:
         dbc.update(STATES_COLLECTION, {ID: state_code}, changes)
         cache.invalidate(STATES_CACHE)
