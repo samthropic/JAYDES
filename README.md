@@ -146,6 +146,33 @@ For a focused Regions server check using mocked MongoDB, run the following.
 That focused test file uses `mongomock`, which is included in
 `requirements-dev.txt`.
 
+## Regions API smoke test
+
+Start local MongoDB and either API server, then run this command from a second
+terminal at the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe -m regions.smoke
+```
+
+In an activated Python environment, use `python -m regions.smoke`. The script
+checks `/health`, creates region `ZT`, reads it, updates its population, reads
+the update back, deletes the region, and verifies HTTP 404 afterward. It prints
+each successful check and exits with code 0 on success or 1 on failure.
+
+The code must be unused. An existing `ZT` causes HTTP 409 and is preserved.
+Choose another unused two-letter code or a different running server as follows.
+
+```powershell
+.\.venv\Scripts\python.exe -m regions.smoke --region-id ZX --base-url http://127.0.0.1:8000
+```
+
+The script attempts cleanup after a failed check only for a region it confirmed
+creating, and checks its unique description marker before cleanup. If cleanup
+fails, it prints the region code for investigation. An interrupted process or
+lost create response may leave its test record behind. Requests time out after
+10 seconds. Run against a development server where temporary writes are allowed.
+
 ## Project structure
 
 - `server/` contains Flask resources, Swagger models, and server entry points.
