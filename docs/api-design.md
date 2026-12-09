@@ -72,6 +72,17 @@ A state's `name` and `capital` must be non-empty strings, and
 
 Swagger docs are served by flask-restx at `/swagger.json`.
 
+### Property distance search
+
+`GET /properties/search` accepts `latitude`, `longitude`, and
+`max_distance_km` together to return properties within an inclusive radius.
+The radius is measured in kilometers. Latitude must be between -90 and 90,
+longitude between -180 and 180, and the maximum distance must be non-negative.
+Distance filters can be combined with price, bedroom, and bathroom bounds.
+
+For example, `GET /properties/search?latitude=40.7358&longitude=-74.0068&max_distance_km=5`
+returns properties no more than 5 km from the supplied coordinate.
+
 ### States within a region
 
 `GET /regions/{region_id}/states` returns only states whose `region_id`

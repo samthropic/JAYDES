@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+import math
+
 import data.cache as cache
 import data.db_connect as dbc
 from data.db_connect import is_db_up
@@ -9,6 +11,7 @@ import neighborhoods.query as nqry
 ID = "id"
 PROPERTIES_COLLECTION = "properties"
 PROPERTIES_CACHE = "properties"
+EARTH_RADIUS_KM = 6371.0088
 UPDATABLE_FIELDS = (
     "address", "neighborhood_id", "price", "bedrooms", "bathrooms",
     "latitude", "longitude",
@@ -80,6 +83,41 @@ def _validate_numeric_range(
     return min_value, max_value
 
 
+def _validate_distance_filter(latitude, longitude, max_distance_km):
+    values = (latitude, longitude, max_distance_km)
+    if all(value is None for value in values):
+        return False
+    if any(value is None for value in values):
+        raise ValueError(
+            "Latitude, longitude, and maximum distance must be supplied "
+            "together."
+        )
+    if not is_finite_number(latitude) or not -90 <= latitude <= 90:
+        raise ValueError("Latitude must be between -90 and 90.")
+    if not is_finite_number(longitude) or not -180 <= longitude <= 180:
+        raise ValueError("Longitude must be between -180 and 180.")
+    if not is_finite_number(max_distance_km) or max_distance_km < 0:
+        raise ValueError("Maximum distance must be a non-negative number.")
+    return True
+
+
+def _distance_km(latitude, longitude, property_latitude, property_longitude):
+    """Return the great-circle distance between two points in kilometers."""
+    latitude = math.radians(latitude)
+    property_latitude = math.radians(property_latitude)
+    latitude_delta = property_latitude - latitude
+    longitude_delta = math.radians(property_longitude - longitude)
+    haversine = (
+        math.sin(latitude_delta / 2) ** 2
+        + math.cos(latitude)
+        * math.cos(property_latitude)
+        * math.sin(longitude_delta / 2) ** 2
+    )
+    return 2 * EARTH_RADIUS_KM * math.asin(
+        math.sqrt(min(1.0, haversine))
+    )
+
+
 def search(
     min_price=None,
     max_price=None,
@@ -87,8 +125,11 @@ def search(
     max_bedrooms=None,
     min_bathrooms=None,
     max_bathrooms=None,
+    latitude=None,
+    longitude=None,
+    max_distance_km=None,
 ):
-    """Return properties matching all supplied numeric range filters."""
+    """Return properties matching supplied numeric and distance filters."""
     ranges = (
         ("price", min_price, max_price, True),
         ("bedrooms", min_bedrooms, max_bedrooms, False),
@@ -111,13 +152,28 @@ def search(
             field_filter["$lte"] = maximum
         filters[field_name] = field_filter
 
-    if not filters:
+    has_distance_filter = _validate_distance_filter(
+        latitude, longitude, max_distance_km
+    )
+    if not filters and not has_distance_filter:
         raise ValueError("At least one property filter is required.")
     if not is_db_up():
         print("Database is down.")
         return None
 
-    return dbc.read(PROPERTIES_COLLECTION, filt=filters)
+    properties = dbc.read(PROPERTIES_COLLECTION, filt=filters)
+    if not has_distance_filter:
+        return properties
+    return [
+        property_record
+        for property_record in properties
+        if _distance_km(
+            latitude,
+            longitude,
+            property_record["latitude"],
+            property_record["longitude"],
+        ) <= max_distance_km
+    ]
 
 
 def search_by_price(min_price=None, max_price=None):
@@ -138,6 +194,15 @@ def search_by_bathrooms(min_bathrooms=None, max_bathrooms=None):
     return search(
         min_bathrooms=min_bathrooms,
         max_bathrooms=max_bathrooms,
+    )
+
+
+def search_by_distance(latitude, longitude, max_distance_km):
+    """Return properties within an inclusive radius measured in kilometers."""
+    return search(
+        latitude=latitude,
+        longitude=longitude,
+        max_distance_km=max_distance_km,
     )
 
 

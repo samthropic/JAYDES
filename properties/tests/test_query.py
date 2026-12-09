@@ -181,6 +181,50 @@ def test_search_combines_filters_in_one_database_read():
     )
 
 
+def test_search_by_distance_returns_properties_within_radius():
+    properties = qry.search_by_distance(40.7358, -74.0068, 5)
+
+    assert {prop["id"] for prop in properties} == {"prop-001", "prop-003"}
+
+
+def test_search_by_distance_includes_property_at_zero_distance():
+    properties = qry.search_by_distance(40.7358, -74.0068, 0)
+
+    assert {prop["id"] for prop in properties} == {"prop-001"}
+
+
+def test_search_combines_distance_and_numeric_filters():
+    properties = qry.search(
+        min_price=1400000,
+        latitude=40.7358,
+        longitude=-74.0068,
+        max_distance_km=5,
+    )
+
+    assert {prop["id"] for prop in properties} == {"prop-001"}
+
+
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "max_distance_km"),
+    [
+        (None, -74.0068, 5),
+        (40.7358, None, 5),
+        (40.7358, -74.0068, None),
+        (91, -74.0068, 5),
+        (40.7358, 181, 5),
+        (40.7358, -74.0068, -1),
+        (float("nan"), -74.0068, 5),
+        (40.7358, float("inf"), 5),
+        (40.7358, -74.0068, float("inf")),
+    ],
+)
+def test_search_by_distance_rejects_invalid_filters(
+    latitude, longitude, max_distance_km
+):
+    with pytest.raises(ValueError):
+        qry.search_by_distance(latitude, longitude, max_distance_km)
+
+
 @pytest.mark.parametrize("operation", ["read", "search", "update", "delete"])
 def test_empty_collection_stays_empty_after_query_operations(operation):
     clear_properties()

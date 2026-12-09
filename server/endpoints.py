@@ -772,14 +772,26 @@ class Properties(Resource):
         'description': 'Inclusive maximum bathroom count',
         'type': 'number',
     },
+    'latitude': {
+        'description': 'Center latitude for distance search',
+        'type': 'number',
+    },
+    'longitude': {
+        'description': 'Center longitude for distance search',
+        'type': 'number',
+    },
+    'max_distance_km': {
+        'description': 'Inclusive maximum distance in kilometers',
+        'type': 'number',
+    },
 })
 class PropertySearch(Resource):
-    """Search properties by inclusive numeric bounds."""
+    """Search properties by numeric bounds or geographic distance."""
     @api.response(HTTPStatus.OK.value, 'Success', properties_response_model)
     @api.response(HTTPStatus.BAD_REQUEST.value, 'Invalid property filter')
     @api.response(HTTPStatus.SERVICE_UNAVAILABLE.value, 'Service Unavailable')
     def get(self):
-        """Return properties matching the supplied numeric bounds."""
+        """Return properties matching the supplied search filters."""
         if not request.args:
             raise wz.BadRequest('At least one property filter is required.')
 
@@ -793,6 +805,9 @@ class PropertySearch(Resource):
                     'max_bedrooms',
                     'min_bathrooms',
                     'max_bathrooms',
+                    'latitude',
+                    'longitude',
+                    'max_distance_km',
                 )
                 if key in request.args
             }

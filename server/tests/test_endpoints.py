@@ -632,6 +632,17 @@ def test_search_properties_combines_filters():
     assert {prop['id'] for prop in properties} == {'prop-004'}
 
 
+def test_search_properties_by_geographic_distance():
+    resp = TEST_CLIENT.get(
+        f"{ep.PROPERTIES_EP}/search?latitude=40.7358&longitude=-74.0068"
+        "&max_distance_km=5"
+    )
+
+    assert resp.status_code == OK
+    properties = resp.get_json()[ep.PROPERTIES_RESP]
+    assert {prop['id'] for prop in properties} == {'prop-001', 'prop-003'}
+
+
 @pytest.mark.parametrize(
     "query_string",
     [
@@ -644,6 +655,22 @@ def test_search_properties_combines_filters():
     ],
 )
 def test_search_properties_rejects_invalid_price_ranges(query_string):
+    resp = TEST_CLIENT.get(f"{ep.PROPERTIES_EP}/search?{query_string}")
+    assert resp.status_code == BAD_REQUEST
+
+
+@pytest.mark.parametrize(
+    "query_string",
+    [
+        "latitude=40.7",
+        "latitude=91&longitude=-74&max_distance_km=5",
+        "latitude=40.7&longitude=181&max_distance_km=5",
+        "latitude=40.7&longitude=-74&max_distance_km=-1",
+        "latitude=nan&longitude=-74&max_distance_km=5",
+        "latitude=40.7&longitude=-74&max_distance_km=inf",
+    ],
+)
+def test_search_properties_rejects_invalid_distance_filters(query_string):
     resp = TEST_CLIENT.get(f"{ep.PROPERTIES_EP}/search?{query_string}")
     assert resp.status_code == BAD_REQUEST
 
