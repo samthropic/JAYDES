@@ -707,12 +707,40 @@ class Properties(Resource):
     The get method will return a list of all properties in the database.
     """
     @api.response(HTTPStatus.OK.value, 'Success', properties_response_model)
+    @api.response(HTTPStatus.BAD_REQUEST.value, 'Invalid pagination options')
+    @api.doc(params={
+        'limit': {
+            'description': 'Page size (1-100; default 20)',
+            'type': 'integer',
+            'default': pqry.DEFAULT_PAGE_SIZE,
+        },
+        'offset': {
+            'description': 'Number of matching properties to skip',
+            'type': 'integer',
+            'default': 0,
+        },
+        'sort_by': {
+            'description': 'Field to sort by (default id)',
+            'type': 'string',
+            'enum': sorted(pqry.SORTABLE_FIELDS),
+            'default': pqry.DEFAULT_SORT_BY,
+        },
+        'sort_order': {
+            'description': 'Sort direction: asc or desc (default asc)',
+            'type': 'string',
+            'enum': ['asc', 'desc'],
+            'default': pqry.DEFAULT_SORT_ORDER,
+        },
+    })
     @api.response(HTTPStatus.SERVICE_UNAVAILABLE.value, 'Service Unavailable')
     def get(self):
         """
         The get method will return a list of all properties in the database.
         """
-        properties = pqry.read()
+        try:
+            properties = pqry.list_properties(**_property_pagination_params())
+        except ValueError as err:
+            raise wz.BadRequest(str(err))
         if properties is None:
             raise wz.ServiceUnavailable('Database may be down.')
         return {PROPERTIES_RESP: properties}
@@ -747,49 +775,71 @@ class Properties(Resource):
 
 
 @api.route(f'{PROPERTIES_EP}/search')
-@api.doc(params={
-    'min_price': {
-        'description': 'Inclusive minimum property price',
-        'type': 'number',
-    },
-    'max_price': {
-        'description': 'Inclusive maximum property price',
-        'type': 'number',
-    },
-    'min_bedrooms': {
-        'description': 'Inclusive minimum bedroom count',
-        'type': 'number',
-    },
-    'max_bedrooms': {
-        'description': 'Inclusive maximum bedroom count',
-        'type': 'number',
-    },
-    'min_bathrooms': {
-        'description': 'Inclusive minimum bathroom count',
-        'type': 'number',
-    },
-    'max_bathrooms': {
-        'description': 'Inclusive maximum bathroom count',
-        'type': 'number',
-    },
-    'latitude': {
-        'description': 'Center latitude for distance search',
-        'type': 'number',
-    },
-    'longitude': {
-        'description': 'Center longitude for distance search',
-        'type': 'number',
-    },
-    'max_distance_km': {
-        'description': 'Inclusive maximum distance in kilometers',
-        'type': 'number',
-    },
-})
 class PropertySearch(Resource):
     """Search properties by numeric bounds or geographic distance."""
     @api.response(HTTPStatus.OK.value, 'Success', properties_response_model)
     @api.response(HTTPStatus.BAD_REQUEST.value, 'Invalid property filter')
     @api.response(HTTPStatus.SERVICE_UNAVAILABLE.value, 'Service Unavailable')
+    @api.doc(params={
+        'min_price': {
+            'description': 'Inclusive minimum property price',
+            'type': 'number',
+        },
+        'max_price': {
+            'description': 'Inclusive maximum property price',
+            'type': 'number',
+        },
+        'min_bedrooms': {
+            'description': 'Inclusive minimum bedroom count',
+            'type': 'number',
+        },
+        'max_bedrooms': {
+            'description': 'Inclusive maximum bedroom count',
+            'type': 'number',
+        },
+        'min_bathrooms': {
+            'description': 'Inclusive minimum bathroom count',
+            'type': 'number',
+        },
+        'max_bathrooms': {
+            'description': 'Inclusive maximum bathroom count',
+            'type': 'number',
+        },
+        'latitude': {
+            'description': 'Center latitude for distance search',
+            'type': 'number',
+        },
+        'longitude': {
+            'description': 'Center longitude for distance search',
+            'type': 'number',
+        },
+        'max_distance_km': {
+            'description': 'Inclusive maximum distance in kilometers',
+            'type': 'number',
+        },
+        'limit': {
+            'description': 'Page size (1-100; default 20)',
+            'type': 'integer',
+            'default': pqry.DEFAULT_PAGE_SIZE,
+        },
+        'offset': {
+            'description': 'Number of matching properties to skip',
+            'type': 'integer',
+            'default': 0,
+        },
+        'sort_by': {
+            'description': 'Field to sort by (default id)',
+            'type': 'string',
+            'enum': sorted(pqry.SORTABLE_FIELDS),
+            'default': pqry.DEFAULT_SORT_BY,
+        },
+        'sort_order': {
+            'description': 'Sort direction: asc or desc (default asc)',
+            'type': 'string',
+            'enum': ['asc', 'desc'],
+            'default': pqry.DEFAULT_SORT_ORDER,
+        },
+    })
     def get(self):
         """Return properties matching the supplied search filters."""
         if not request.args:
@@ -811,13 +861,30 @@ class PropertySearch(Resource):
                 )
                 if key in request.args
             }
-            properties = pqry.search(**filters)
+            properties = pqry.search(
+                **filters,
+                **_property_pagination_params(),
+            )
         except ValueError as err:
             raise wz.BadRequest(str(err))
 
         if properties is None:
             raise wz.ServiceUnavailable('Database may be down.')
         return {PROPERTIES_RESP: properties}
+
+
+def _property_pagination_params():
+    """Parse integer pagination parameters and apply query defaults."""
+    params = {
+        'sort_by': request.args.get('sort_by', pqry.DEFAULT_SORT_BY),
+        'sort_order': request.args.get(
+            'sort_order', pqry.DEFAULT_SORT_ORDER
+        ),
+    }
+    for key in ('limit', 'offset'):
+        if key in request.args:
+            params[key] = int(request.args[key])
+    return params
 
 
 @api.route(f'{PROPERTIES_EP}/<property_id>')

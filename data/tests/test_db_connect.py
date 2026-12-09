@@ -98,3 +98,27 @@ def test_unique_index_connects_before_creating_index(database):
     assert calls == ['connect', 'create_index']
     mock_connect.assert_called_once_with()
     collection.create_index.assert_called_once_with('id', unique=True)
+
+
+def test_read_applies_sort_skip_and_limit():
+    fake_client = make_fake_client()
+    collection = fake_client[dbc.SE_DB][COLLECTION]
+    cursor = MagicMock()
+    cursor.sort.return_value = cursor
+    cursor.skip.return_value = cursor
+    cursor.limit.return_value = cursor
+    cursor.__iter__.return_value = iter([])
+    collection.find.return_value = cursor
+
+    with patch.object(dbc, 'client', fake_client):
+        dbc.read(
+            COLLECTION,
+            sort=[('price', -1), ('id', 1)],
+            skip=2,
+            limit=3,
+        )
+
+    collection.find.assert_called_once_with({})
+    cursor.sort.assert_called_once_with([('price', -1), ('id', 1)])
+    cursor.skip.assert_called_once_with(2)
+    cursor.limit.assert_called_once_with(3)

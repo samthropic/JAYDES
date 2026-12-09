@@ -72,6 +72,19 @@ A state's `name` and `capital` must be non-empty strings, and
 
 Swagger docs are served by flask-restx at `/swagger.json`.
 
+### Property listing and search
+
+`GET /properties` and `GET /properties/search` accept `limit`, `offset`,
+`sort_by`, and `sort_order`. `limit` defaults to 20 and must be between 1 and
+100; `offset` defaults to 0 and must be non-negative. `sort_by` defaults to
+`id` and accepts `id`, `address`, `neighborhood_id`, `price`, `bedrooms`,
+`bathrooms`, `latitude`, or `longitude`. `sort_order` defaults to `asc` and
+accepts `asc` or `desc`. Equal sort values are ordered by `id` for stable
+pagination. Invalid values return HTTP 400.
+
+Search filters are applied before pagination. Geographic distance search also
+filters matching properties by distance before sorting and selecting the page.
+
 ### Property distance search
 
 `GET /properties/search` accepts `latitude`, `longitude`, and

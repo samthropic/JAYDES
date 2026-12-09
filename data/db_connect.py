@@ -194,14 +194,23 @@ def update(collection, filters, update_dict, db=SE_DB):
 
 
 @needs_db
-def read(collection, db=SE_DB, no_id=True, filt=None) -> list:
+def read(
+    collection, db=SE_DB, no_id=True, filt=None, sort=None, skip=0, limit=0
+) -> list:
     """
-    Returns a list from the db.
+    Return a list from the db, optionally sorted and paginated.
     """
     if filt is None:
         filt = {}
     ret = []
-    for doc in client[db][collection].find(filt):
+    cursor = client[db][collection].find(filt)
+    if sort:
+        cursor = cursor.sort(sort)
+    if skip:
+        cursor = cursor.skip(skip)
+    if limit:
+        cursor = cursor.limit(limit)
+    for doc in cursor:
         if no_id:
             del doc[MONGO_ID]
         else:

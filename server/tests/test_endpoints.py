@@ -566,10 +566,40 @@ def test_get_properties():
     properties = resp_json[ep.PROPERTIES_RESP]
     assert isinstance(properties, list)
     assert len(properties) > 0
+    assert [prop['id'] for prop in properties] == sorted(
+        prop['id'] for prop in properties
+    )
     for prop in properties:
         assert 'id' in prop
         assert 'address' in prop
         assert 'neighborhood_id' in prop
+
+
+def test_get_properties_supports_sorting_and_pagination():
+    resp = TEST_CLIENT.get(
+        f'{ep.PROPERTIES_EP}?limit=2&offset=1&sort_by=price&sort_order=desc'
+    )
+
+    assert resp.status_code == OK
+    properties = resp.get_json()[ep.PROPERTIES_RESP]
+    assert [prop['id'] for prop in properties] == ['prop-004', 'prop-001']
+
+
+@pytest.mark.parametrize(
+    'query_string',
+    [
+        'limit=0',
+        'limit=101',
+        'limit=1.5',
+        'offset=-1',
+        'offset=1.5',
+        'sort_by=unknown',
+        'sort_order=sideways',
+    ],
+)
+def test_get_properties_rejects_invalid_pagination(query_string):
+    resp = TEST_CLIENT.get(f'{ep.PROPERTIES_EP}?{query_string}')
+    assert resp.status_code == BAD_REQUEST
 
 
 def test_empty_properties_stay_empty_through_api_operations():
@@ -632,6 +662,17 @@ def test_search_properties_combines_filters():
     assert {prop['id'] for prop in properties} == {'prop-004'}
 
 
+def test_search_properties_combines_filters_with_pagination():
+    resp = TEST_CLIENT.get(
+        f'{ep.PROPERTIES_EP}/search?min_bedrooms=2&limit=1&offset=1'
+        '&sort_by=price&sort_order=asc'
+    )
+
+    assert resp.status_code == OK
+    properties = resp.get_json()[ep.PROPERTIES_RESP]
+    assert [prop['id'] for prop in properties] == ['prop-003']
+
+
 def test_search_properties_by_geographic_distance():
     resp = TEST_CLIENT.get(
         f"{ep.PROPERTIES_EP}/search?latitude=40.7358&longitude=-74.0068"
@@ -641,6 +682,18 @@ def test_search_properties_by_geographic_distance():
     assert resp.status_code == OK
     properties = resp.get_json()[ep.PROPERTIES_RESP]
     assert {prop['id'] for prop in properties} == {'prop-001', 'prop-003'}
+
+
+def test_search_properties_paginates_after_geographic_filtering():
+    resp = TEST_CLIENT.get(
+        f'{ep.PROPERTIES_EP}/search?latitude=40.7358&longitude=-74.0068'
+        '&max_distance_km=5&limit=1&offset=1&sort_by=price'
+        '&sort_order=asc'
+    )
+
+    assert resp.status_code == OK
+    properties = resp.get_json()[ep.PROPERTIES_RESP]
+    assert [prop['id'] for prop in properties] == ['prop-001']
 
 
 @pytest.mark.parametrize(
@@ -672,6 +725,20 @@ def test_search_properties_rejects_invalid_price_ranges(query_string):
 )
 def test_search_properties_rejects_invalid_distance_filters(query_string):
     resp = TEST_CLIENT.get(f"{ep.PROPERTIES_EP}/search?{query_string}")
+    assert resp.status_code == BAD_REQUEST
+
+
+@pytest.mark.parametrize(
+    'query_string',
+    [
+        'min_price=1&limit=0',
+        'min_price=1&offset=-1',
+        'min_price=1&sort_by=unknown',
+        'min_price=1&sort_order=sideways',
+    ],
+)
+def test_search_properties_rejects_invalid_pagination(query_string):
+    resp = TEST_CLIENT.get(f'{ep.PROPERTIES_EP}/search?{query_string}')
     assert resp.status_code == BAD_REQUEST
 
 
@@ -770,6 +837,24 @@ def test_property_swagger_uses_separate_schemas():
     assert 'id' not in definitions['PropertyUpdate']['properties']
     assert definitions['PropertyUpdate']['additionalProperties'] is False
     assert definitions['PropertyInput']['additionalProperties'] is False
+
+    list_params = {
+        parameter['name']: parameter
+        for parameter in properties['get']['parameters']
+        if parameter['in'] == 'query'
+    }
+    search_params = {
+        parameter['name']: parameter
+        for parameter in property_search['get']['parameters']
+        if parameter['in'] == 'query'
+    }
+    assert {'limit', 'offset', 'sort_by', 'sort_order'} <= list_params.keys()
+    assert {'limit', 'offset', 'sort_by', 'sort_order'} <= search_params.keys()
+    assert properties['get']['responses']['400']['description']
+    assert list_params['limit']['default'] == 20
+    assert list_params['offset']['default'] == 0
+    assert list_params['sort_by']['default'] == 'id'
+    assert list_params['sort_order']['default'] == 'asc'
 
 
 def test_property_swagger_responses_match_real_envelopes():

@@ -12,6 +12,14 @@ ID = "id"
 PROPERTIES_COLLECTION = "properties"
 PROPERTIES_CACHE = "properties"
 EARTH_RADIUS_KM = 6371.0088
+DEFAULT_PAGE_SIZE = 20
+MAX_PAGE_SIZE = 100
+DEFAULT_SORT_BY = ID
+DEFAULT_SORT_ORDER = "asc"
+SORTABLE_FIELDS = frozenset((
+    ID, "address", "neighborhood_id", "price", "bedrooms", "bathrooms",
+    "latitude", "longitude",
+))
 UPDATABLE_FIELDS = (
     "address", "neighborhood_id", "price", "bedrooms", "bathrooms",
     "latitude", "longitude",
@@ -33,6 +41,48 @@ def read(property_id: str = None):
         return cached
     return next(
         (record for record in cached if record[ID] == property_id), None
+    )
+
+
+def _validate_pagination(limit, offset, sort_by, sort_order):
+    if not is_integer(limit) or not 1 <= limit <= MAX_PAGE_SIZE:
+        raise ValueError(
+            f"Limit must be an integer between 1 and {MAX_PAGE_SIZE}."
+        )
+    if not is_integer(offset) or offset < 0:
+        raise ValueError("Offset must be a non-negative integer.")
+    if not isinstance(sort_by, str) or sort_by not in SORTABLE_FIELDS:
+        raise ValueError(
+            f"Sort field must be one of: {', '.join(sorted(SORTABLE_FIELDS))}."
+        )
+    if not isinstance(sort_order, str) or sort_order.lower() not in (
+        "asc", "desc"
+    ):
+        raise ValueError("Sort order must be 'asc' or 'desc'.")
+
+    sort_direction = 1 if sort_order.lower() == "asc" else -1
+    sort = [(sort_by, sort_direction)]
+    if sort_by != ID:
+        sort.append((ID, 1))
+    return sort, sort_direction
+
+
+def list_properties(
+    limit=DEFAULT_PAGE_SIZE,
+    offset=0,
+    sort_by=DEFAULT_SORT_BY,
+    sort_order=DEFAULT_SORT_ORDER,
+):
+    """Return one sorted page of properties."""
+    sort, _ = _validate_pagination(limit, offset, sort_by, sort_order)
+    if not is_db_up():
+        print("Database is down.")
+        return None
+    return dbc.read(
+        PROPERTIES_COLLECTION,
+        sort=sort,
+        skip=offset,
+        limit=limit,
     )
 
 
@@ -128,6 +178,10 @@ def search(
     latitude=None,
     longitude=None,
     max_distance_km=None,
+    limit=DEFAULT_PAGE_SIZE,
+    offset=0,
+    sort_by=DEFAULT_SORT_BY,
+    sort_order=DEFAULT_SORT_ORDER,
 ):
     """Return properties matching supplied numeric and distance filters."""
     ranges = (
@@ -155,16 +209,26 @@ def search(
     has_distance_filter = _validate_distance_filter(
         latitude, longitude, max_distance_km
     )
+    sort, sort_direction = _validate_pagination(
+        limit, offset, sort_by, sort_order
+    )
     if not filters and not has_distance_filter:
         raise ValueError("At least one property filter is required.")
     if not is_db_up():
         print("Database is down.")
         return None
 
-    properties = dbc.read(PROPERTIES_COLLECTION, filt=filters)
     if not has_distance_filter:
-        return properties
-    return [
+        return dbc.read(
+            PROPERTIES_COLLECTION,
+            filt=filters,
+            sort=sort,
+            skip=offset,
+            limit=limit,
+        )
+
+    properties = dbc.read(PROPERTIES_COLLECTION, filt=filters)
+    properties = [
         property_record
         for property_record in properties
         if _distance_km(
@@ -174,6 +238,12 @@ def search(
             property_record["longitude"],
         ) <= max_distance_km
     ]
+    properties.sort(key=lambda property_record: property_record[ID])
+    properties.sort(
+        key=lambda property_record: property_record[sort_by],
+        reverse=sort_direction < 0,
+    )
+    return properties[offset:offset + limit]
 
 
 def search_by_price(min_price=None, max_price=None):

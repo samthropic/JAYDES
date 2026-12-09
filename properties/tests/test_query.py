@@ -124,6 +124,60 @@ def test_read_returns_seeded_properties():
     assert all(dbc.MONGO_ID not in prop for prop in properties)
 
 
+def test_list_properties_defaults_to_id_sorted_first_page():
+    properties = qry.list_properties()
+
+    assert [prop["id"] for prop in properties] == [
+        "prop-001", "prop-002", "prop-003", "prop-004", "prop-005"
+    ]
+
+
+def test_list_properties_sorts_and_paginates():
+    properties = qry.list_properties(
+        limit=2,
+        offset=1,
+        sort_by="price",
+        sort_order="desc",
+    )
+
+    assert [prop["id"] for prop in properties] == ["prop-004", "prop-001"]
+
+
+def test_list_properties_uses_id_as_stable_tie_breaker():
+    properties = qry.list_properties(
+        limit=3,
+        sort_by="bedrooms",
+        sort_order="asc",
+    )
+
+    assert [prop["id"] for prop in properties] == [
+        "prop-001", "prop-003", "prop-005"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("limit", "offset", "sort_by", "sort_order"),
+    [
+        (0, 0, "id", "asc"),
+        (101, 0, "id", "asc"),
+        (1.5, 0, "id", "asc"),
+        (1, -1, "id", "asc"),
+        (1, 0.5, "id", "asc"),
+        (1, 0, "unknown", "asc"),
+        (1, 0, "id", "sideways"),
+    ],
+)
+def test_list_properties_rejects_invalid_pagination(
+    limit, offset, sort_by, sort_order
+):
+    with pytest.raises(ValueError):
+        qry.list_properties(limit, offset, sort_by, sort_order)
+
+
+def test_list_properties_returns_empty_page_at_end():
+    assert qry.list_properties(limit=2, offset=5) == []
+
+
 @pytest.mark.parametrize(
     ("min_price", "max_price", "expected_ids"),
     [
@@ -178,6 +232,9 @@ def test_search_combines_filters_in_one_database_read():
             "bedrooms": {"$gte": 3},
             "bathrooms": {"$lte": 2},
         },
+        sort=[("id", 1)],
+        skip=0,
+        limit=qry.DEFAULT_PAGE_SIZE,
     )
 
 
