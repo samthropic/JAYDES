@@ -186,9 +186,10 @@ lost create response may leave its test record behind. Requests time out after
 
 The [GitHub Actions workflow](.github/workflows/main.yml) runs tests and lint on
 pushes and pull requests to `main`. After a successful build on a push to `main`,
-it deploys to PythonAnywhere over SSH when the `PA_SSH_KEY` repository secret
-is configured, running `rebuild.sh` on the server. Otherwise, the current
-fallback reloads the web app through the HTTP API using `PA_API_TOKEN`.
+it connects to PythonAnywhere over SSH and runs `rebuild.sh` on the server,
+which pulls `main`, installs requirements, and reloads the web app. The deploy
+uses the `PA_SSH_KEY`, `PA_SSH_PASSPHRASE`, and `PA_API_TOKEN` repository
+secrets.
 The hosted app loads `server/wsgi.py` and uses the configured Atlas connection.
 See the [database guide](docs/database.md) for cloud configuration and deployment
 details.

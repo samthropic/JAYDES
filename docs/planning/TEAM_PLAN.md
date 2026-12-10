@@ -48,7 +48,7 @@ Each member will own a primary feature or area of the project.
 - Define shared API conventions from the endpoints that already exist
 - Add `region_id` on states and coordinate that link with Yasmin
 - Write tests and Swagger documentation for state endpoints
-- Review and integrate team pull requests
+- Review team commits on `main` and fix integration issues
 
 ### Yasmin — Regions API
 - Implement CRUD operations for regions in `regions/query.py` and `server/endpoints.py`
@@ -277,7 +277,7 @@ Commit message:
 - [ ] Region responses are a list of records with `id`
 - [ ] Initial unit tests pass, including regions
 - [ ] Development instructions are documented
-- [ ] Team pull requests are reviewed and merged
+- [ ] All team commits are on `main` and CI passes
 
 ---
 
@@ -358,7 +358,7 @@ Additional requirements:
 | 4 — Properties | Add combined search filters | Test property search edge cases |
 | 5 — Infrastructure | Replace `deploy.sh` and the course Atlas URI with the team's cloud host | Run that deploy from `.github/workflows/main.yml` |
 
-`deploy.sh` targets the team PythonAnywhere account (`samthropic`). The workflow deploy job runs after tests on push to `main` and expects the `PA_PWD` secret. Do not revive `.travis.yml`.
+The deploy targets the team PythonAnywhere account (`samthropic`). The workflow deploy job runs after tests on push to `main`, connects over SSH, and runs `rebuild.sh` on the server. It expects the `PA_SSH_KEY`, `PA_SSH_PASSPHRASE`, and `PA_API_TOKEN` secrets. Do not revive `.travis.yml`.
 
 All members should help verify that their endpoints work in the deployed environment.
 
@@ -456,17 +456,9 @@ Optional features should only be started after the required functionality is com
 
 ## 10. Git Workflow
 
-Each member should work on a dedicated feature branch from `main`.
+All members commit directly to `main`, as the professor requires. Do not create feature branches. Pull `main` before starting work, and run `make all_tests` before every push, because each push to `main` deploys.
 
-The root makefile target `github` commits everything and pushes `master`. Do not use it. `.travis.yml` is unused.
-
-### Suggested Branch Names
-
-- `feature/states-api`
-- `feature/regions-api`
-- `feature/neighborhoods-api`
-- `feature/properties-api`
-- `feature/infrastructure`
+The root makefile target `github` runs `git commit -a`, which stages every modified file. Prefer committing only the files for your task. `.travis.yml` is unused.
 
 ### Weekly Requirements
 
@@ -474,27 +466,29 @@ Each member must:
 1. Complete at least 2 meaningful commits per week.
 2. Write tests for implemented functionality.
 3. Update Swagger documentation when adding or changing endpoints.
-4. Push work to their feature branch.
-5. Open a pull request for review.
-6. Resolve merge conflicts and ensure tests pass.
+4. Pull the latest `main` and resolve any merge conflicts before pushing.
+5. Ensure `make all_tests` passes, then push to `main`.
 
 ### Example Git Commands
 
 ```bash
-git switch -c feature/states-api
+git switch main
+git pull origin main
 
 # After completing the first task
-git add .
+git add docs/api-design.md
 git commit -m "docs: define real estate API architecture"
 
 # After completing the second task
-git add .
+git add server/tests/test_endpoints.py
 git commit -m "test: cover existing states endpoint contract"
 
-git push -u origin feature/states-api
+make all_tests
+git pull origin main
+git push origin main
 ```
 
-### Pull Request Checklist
+### Commit Checklist
 
 - [ ] Code follows project conventions
 - [ ] Changes are scoped to the assigned feature
@@ -514,7 +508,7 @@ A feature is complete when:
 2. Input validation and error handling are included.
 3. Required unit tests pass.
 4. Swagger documentation is updated.
-5. Changes are reviewed and merged.
+5. Changes are pushed to `main` and the CI build passes.
 6. The feature works with the other API resources.
 7. Parent ids refer to records that exist in the parent collection.
 
