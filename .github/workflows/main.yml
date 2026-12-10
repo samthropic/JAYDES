@@ -50,6 +50,7 @@ jobs:
           host: ssh.pythonanywhere.com
           username: samthropic
           key: ${{ secrets.PA_SSH_KEY }}
+          passphrase: ${{ secrets.PA_SSH_PASSPHRASE }}
           script: |
             export API_TOKEN="${{ secrets.PA_API_TOKEN }}"
             cd /home/samthropic/JAYDES
