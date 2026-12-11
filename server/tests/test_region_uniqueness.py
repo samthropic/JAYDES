@@ -5,6 +5,7 @@ import pytest
 from pymongo.errors import DuplicateKeyError, OperationFailure
 
 import data.db_connect as dbc
+import data.db_fixture as dbf
 import regions.query as qry
 from server import endpoints as ep
 
@@ -56,7 +57,7 @@ def test_seed_ensures_index_for_existing_collection():
             patch.object(dbc, 'ensure_unique_index') as index, \
             patch.object(dbc, 'read', return_value=[{'id': 'NE'}]), \
             patch.object(dbc, 'create') as insert:
-        qry._ensure_seeded()
+        dbf.seed_regions()
     index.assert_called_once_with('regions', 'id')
     insert.assert_not_called()
 
@@ -68,8 +69,8 @@ def test_concurrent_seed_duplicate_does_not_abort_remaining_seeds():
             patch.object(dbc, 'create',
                          side_effect=[DuplicateKeyError('duplicate'), None, None]) \
             as insert:
-        qry._ensure_seeded()
-    assert insert.call_count == len(qry.REGION_TEST_DATA)
+        dbf.seed_regions()
+    assert insert.call_count == len(dbf.REGION_TEST_DATA)
 
 
 def test_existing_duplicate_data_blocks_writes_without_removing_records():
@@ -89,4 +90,4 @@ def test_seed_does_not_hide_other_database_errors():
             patch.object(dbc, 'read', return_value=[]), \
             patch.object(dbc, 'create', side_effect=OperationFailure('denied')):
         with pytest.raises(OperationFailure):
-            qry._ensure_seeded()
+            dbf.seed_regions()

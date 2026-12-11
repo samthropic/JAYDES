@@ -1,12 +1,32 @@
 """
 Load a known set of states, regions, and properties into seDB for tests.
 """
+from pymongo.errors import DuplicateKeyError
 import data.cache as cache
 import data.db_connect as dbc
 import neighborhoods.query as nqry
 import properties.query as pqry
 import regions.query as rqry
 import states.query as sqry
+
+REGION_TEST_DATA = {
+    "NE": {
+        "name": "Northeast",
+        "population": 55000000,
+        "description": "Northeastern United States",
+    },
+    "SE": {
+        "name": "Southeast",
+        "population": 40000000,
+        "description": "Southeastern United States",
+    },
+    "MW": {
+        "name": "Midwest",
+        "population": 68000000,
+        "description": "Midwestern United States",
+    },
+}
+
 
 NEIGHBORHOOD_TEST_DATA = {
     "73a1b2c3-d4e5-6f7a-8b9c-0123456789ab": {
@@ -106,7 +126,18 @@ def clear_regions():
 
 
 def seed_regions():
-    rqry._ensure_seeded()
+    dbc.ensure_unique_index(rqry.REGIONS_COLLECTION, rqry.ID)
+    if dbc.read(rqry.REGIONS_COLLECTION):
+        return
+    for region_code, data in REGION_TEST_DATA.items():
+        try:
+            dbc.create(
+                rqry.REGIONS_COLLECTION,
+                {rqry.ID: region_code, **data},
+            )
+        except DuplicateKeyError:
+            pass
+    cache.invalidate(rqry.REGIONS_CACHE)
 
 
 def seed_states():

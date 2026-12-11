@@ -16,7 +16,7 @@ import pytest
 
 from server import endpoints as ep
 import data.db_connect as dbc
-from data.db_fixture import PROPERTY_TEST_DATA, NEIGHBORHOOD_TEST_DATA, clear_properties
+import data.db_fixture as dbf #PROPERTY_TEST_DATA, NEIGHBORHOOD_TEST_DATA, clear_properties
 import neighborhoods.query as nqry
 import properties.query as pqry
 import regions.query as rqry
@@ -59,9 +59,9 @@ def test_stats():
     assert resp.status_code == OK
     stats = resp.get_json()[ep.STATS_RESP]
     assert stats['states'] == len(sqry.STATE_TEST_DATA)
-    assert stats['regions'] == len(rqry.REGION_TEST_DATA)
-    assert stats['neighborhoods'] == len(NEIGHBORHOOD_TEST_DATA)
-    assert stats['properties'] == len(PROPERTY_TEST_DATA)
+    assert stats['regions'] == len(dbf.REGION_TEST_DATA)
+    assert stats['neighborhoods'] == len(dbf.NEIGHBORHOOD_TEST_DATA)
+    assert stats['properties'] == len(dbf.PROPERTY_TEST_DATA)
 
 
 def test_stats_in_swagger():
@@ -384,7 +384,7 @@ def test_get_neighborhoods():
     resp = TEST_CLIENT.get(ep.NEIGHBORHOODS_EP)
     assert resp.status_code == OK
     neighborhoods = resp.get_json()[ep.NEIGHBORHOODS_RESP]
-    assert len(neighborhoods) == len(NEIGHBORHOOD_TEST_DATA)
+    assert len(neighborhoods) == len(dbf.NEIGHBORHOOD_TEST_DATA)
     for neighborhood in neighborhoods:
         assert 'id' in neighborhood
         assert 'name' in neighborhood
@@ -603,7 +603,7 @@ def test_get_properties_rejects_invalid_pagination(query_string):
 
 
 def test_empty_properties_stay_empty_through_api_operations():
-    clear_properties()
+    dbf.clear_properties()
 
     assert TEST_CLIENT.get(ep.PROPERTIES_EP).status_code == OK
     assert TEST_CLIENT.get(

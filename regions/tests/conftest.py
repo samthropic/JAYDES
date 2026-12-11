@@ -9,3 +9,12 @@ def seeded_db():
     reset_all()
     yield
     clear_all()
+
+@pytest.fixture
+def test_region():
+    return {
+        "region_code": "TR",
+        "name": "Test Region",
+        "population": 500000,
+        "description": "A test region for validation",
+    }

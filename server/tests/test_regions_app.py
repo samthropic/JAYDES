@@ -51,7 +51,9 @@ def test_local_regions_crud(client):
 
 def test_local_relationships_and_deletion_guard(client):
     http, mongo, _ = client
-    assert http.get('/regions').status_code == 200
+    region = {'id': 'NE', 'name': 'Northeast', 'population': 55000000,
+              'description': 'Northeastern United States'}
+    assert http.post('/regions', json=region).status_code == 201
     mongo.seDB.states.insert_one({'id': 'TS', 'region_id': 'NE'})
     response = http.get('/regions/NE/states')
     assert response.status_code == 200

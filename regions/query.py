@@ -22,46 +22,6 @@ class RegionAlreadyExistsError(ValueError):
     """A region with this code already exists."""
 
 
-TEST_REGION = {
-    "region_code": "TR",
-    "name": "Test Region",
-    "population": 500000,
-    "description": "A test region for validation",
-}
-
-REGION_TEST_DATA = {
-    "NE": {
-        "name": "Northeast",
-        "population": 55000000,
-        "description": "Northeastern United States",
-    },
-    "SE": {
-        "name": "Southeast",
-        "population": 40000000,
-        "description": "Southeastern United States",
-    },
-    "MW": {
-        "name": "Midwest",
-        "population": 68000000,
-        "description": "Midwestern United States",
-    },
-}
-
-
-def _ensure_seeded():
-    """Insert REGION_TEST_DATA when the regions collection is empty."""
-    dbc.connect_db()
-    dbc.ensure_unique_index(REGIONS_COLLECTION, ID)
-    if dbc.read(REGIONS_COLLECTION):
-        return
-    for code, data in REGION_TEST_DATA.items():
-        try:
-            dbc.create(REGIONS_COLLECTION, {ID: code, **data})
-        except DuplicateKeyError:
-            # Another request may have inserted this seed after our read.
-            pass
-
-
 def read():
     """
     Return all regions as list records including the region code in `id`.
@@ -73,7 +33,6 @@ def read():
     cached = cache.get(REGIONS_CACHE)
     if cached is not None:
         return cached
-    _ensure_seeded()
     cache.put(REGIONS_CACHE, dbc.read(REGIONS_COLLECTION))
     return cache.get(REGIONS_CACHE)
 
@@ -192,7 +151,6 @@ def delete(region_code: str):
     if not is_db_up():
         print("Database is down.")
         return None
-    _ensure_seeded()
     if dbc.read_one('states', {'region_id': region_code}) is not None:
         raise RegionHasStatesError(
             f'Region {region_code} still has states. '

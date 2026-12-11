@@ -3,47 +3,55 @@ import pytest
 import regions.query as qry
 import states.query as sqry
 
-TEST_RG = qry.TEST_REGION
 
-
-def test_check_valid_region():
-    ret = qry.check_valid_region(TEST_RG['region_code'],
-                                 TEST_RG['name'],
-                                 TEST_RG['population'],
-                                 TEST_RG['description'])
+def test_check_valid_region(test_region):
+    ret = qry.check_valid_region(
+        test_region['region_code'],
+        test_region['name'],
+        test_region['population'],
+        test_region['description'],
+    )
     assert ret
 
 
-def test_check_valid_region_bad_pop():
+def test_check_valid_region_bad_pop(test_region):
     with pytest.raises(ValueError):
-        qry.check_valid_region(TEST_RG['region_code'],
-                               TEST_RG['name'],
-                               -23423,
-                               TEST_RG['description'])
+        qry.check_valid_region(
+            test_region['region_code'],
+            test_region['name'],
+            -23423,
+            test_region['description'],
+        )
 
 
-def test_check_valid_region_code_too_short():
+def test_check_valid_region_code_too_short(test_region):
     with pytest.raises(ValueError):
-        qry.check_valid_region('',
-                               TEST_RG['name'],
-                               TEST_RG['population'],
-                               TEST_RG['description'])
+        qry.check_valid_region(
+            '',
+            test_region['name'],
+            test_region['population'],
+            test_region['description'],
+        )
 
 
-def test_check_valid_region_code_too_long():
+def test_check_valid_region_code_too_long(test_region):
     with pytest.raises(ValueError):
-        qry.check_valid_region('X' * qry.REGION_CODE_LEN * 2,
-                               TEST_RG['name'],
-                               TEST_RG['population'],
-                               TEST_RG['description'])
+        qry.check_valid_region(
+            'X' * qry.REGION_CODE_LEN * 2,
+            test_region['name'],
+            test_region['population'],
+            test_region['description'],
+        )
 
 
-def test_check_valid_region_empty_name():
+def test_check_valid_region_empty_name(test_region):
     with pytest.raises(ValueError):
-        qry.check_valid_region(TEST_RG['region_code'],
-                               '',
-                               TEST_RG['population'],
-                               TEST_RG['description'])
+        qry.check_valid_region(
+            test_region['region_code'],
+            '',
+            test_region['population'],
+            test_region['description'],
+        )
 
 
 def test_query():
