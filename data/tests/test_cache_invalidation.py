@@ -3,7 +3,7 @@ import neighborhoods.query as nqry
 import properties.query as pqry
 import regions.query as rqry
 import states.query as sqry
-from data.db_fixture import PROPERTY_TEST_DATA
+from data.db_fixture import PROPERTY_TEST_DATA, NEIGHBORHOOD_TEST_DATA
 
 NEW_NEIGHBORHOOD_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
 NEW_PROPERTY_ID = 'prop-cache-test'
@@ -74,7 +74,7 @@ def test_neighborhood_create_clears_cached_list():
 
 
 def test_neighborhood_update_replaces_stale_cache():
-    existing_id = next(iter(nqry.NEIGHBORHOOD_TEST_DATA))
+    existing_id = next(iter(NEIGHBORHOOD_TEST_DATA))
     nqry.read()
     stale = cache.get(nqry.NEIGHBORHOODS_CACHE)
     _by_id(stale, existing_id)['name'] = 'Stale Name'

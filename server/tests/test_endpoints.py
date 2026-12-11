@@ -16,7 +16,7 @@ import pytest
 
 from server import endpoints as ep
 import data.db_connect as dbc
-from data.db_fixture import PROPERTY_TEST_DATA, clear_properties
+from data.db_fixture import PROPERTY_TEST_DATA, NEIGHBORHOOD_TEST_DATA, clear_properties
 import neighborhoods.query as nqry
 import properties.query as pqry
 import regions.query as rqry
@@ -60,7 +60,7 @@ def test_stats():
     stats = resp.get_json()[ep.STATS_RESP]
     assert stats['states'] == len(sqry.STATE_TEST_DATA)
     assert stats['regions'] == len(rqry.REGION_TEST_DATA)
-    assert stats['neighborhoods'] == len(nqry.NEIGHBORHOOD_TEST_DATA)
+    assert stats['neighborhoods'] == len(NEIGHBORHOOD_TEST_DATA)
     assert stats['properties'] == len(PROPERTY_TEST_DATA)
 
 
@@ -384,7 +384,7 @@ def test_get_neighborhoods():
     resp = TEST_CLIENT.get(ep.NEIGHBORHOODS_EP)
     assert resp.status_code == OK
     neighborhoods = resp.get_json()[ep.NEIGHBORHOODS_RESP]
-    assert len(neighborhoods) == len(nqry.NEIGHBORHOOD_TEST_DATA)
+    assert len(neighborhoods) == len(NEIGHBORHOOD_TEST_DATA)
     for neighborhood in neighborhoods:
         assert 'id' in neighborhood
         assert 'name' in neighborhood

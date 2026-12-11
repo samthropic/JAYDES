@@ -8,6 +8,30 @@ import properties.query as pqry
 import regions.query as rqry
 import states.query as sqry
 
+NEIGHBORHOOD_TEST_DATA = {
+    "73a1b2c3-d4e5-6f7a-8b9c-0123456789ab": {
+        "name": "Greenwich Village",
+        "state_id": "TN",
+    },
+    "84b2c3d4-e5f6-7a8b-9c0d-123456789abc": {
+        "name": "Westlake",
+        "state_id": "TN",
+    },
+    "d290f1ee-6c54-4b01-90e6-d701748f0851": {
+        "name": "Old City",
+        "state_id": "CA",
+    },
+    "5f8a3c2b-1e9d-4a7b-8c6d-2f3e4a5b6c7d": {
+        "name": "SoHo",
+        "state_id": "NY",
+    },
+    "9a8b7c6d-5e4f-3a2b-1c0d-9e8f7a6b5c4d": {
+        "name": "Lincoln Park",
+        "state_id": "IL",
+    },
+}
+
+
 PROPERTY_TEST_DATA = {
     "prop-001": {
         "address": "125 Perry Street, New York, NY",
@@ -90,7 +114,12 @@ def seed_states():
 
 
 def seed_neighborhoods():
-    nqry._ensure_seeded()
+    for neighborhood_id, data in NEIGHBORHOOD_TEST_DATA.items():
+        dbc.create(
+            nqry.NEIGHBORHOODS_COLLECTION,
+            {nqry.ID: neighborhood_id, **data},
+        )
+    cache.invalidate(nqry.NEIGHBORHOODS_CACHE)
 
 
 def seed_properties():
