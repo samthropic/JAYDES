@@ -3,82 +3,95 @@ from unittest.mock import patch
 
 import pytest
 
+import data.db_fixture as dbf
 import states.query as qry
 
-TEST_ST = qry.TEST_STATE
 
-
-def test_check_valid_state():
-    ret = qry.check_valid_state(TEST_ST['state_code'],
-                                TEST_ST['population'],
-                                TEST_ST['capital'],
-                                TEST_ST['area_sq_miles'],
-                                TEST_ST['name'],
-                                TEST_ST['region_id'])
+def test_check_valid_state(test_state):
+    ret = qry.check_valid_state(
+        test_state['state_code'],
+        test_state['population'],
+        test_state['capital'],
+        test_state['area_sq_miles'],
+        test_state['name'],
+        test_state['region_id'],
+    )
     assert ret
 
 
-def test_check_valid_state_bad_pop():
+def test_check_valid_state_bad_pop(test_state):
     with pytest.raises(ValueError):
-        qry.check_valid_state(TEST_ST['state_code'],
-                              -23423,
-                              TEST_ST['capital'],
-                              TEST_ST['area_sq_miles'],
-                              TEST_ST['name'],
-                              TEST_ST['region_id'])
+        qry.check_valid_state(
+            test_state['state_code'],
+            -23423,
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            test_state['region_id'],
+        )
 
 
 @pytest.mark.parametrize('population', [True, False])
-def test_check_valid_state_rejects_boolean_population(population):
+def test_check_valid_state_rejects_boolean_population(population, test_state):
     with pytest.raises(ValueError, match='non-negative integer'):
-        qry.check_valid_state(TEST_ST['state_code'],
-                              population,
-                              TEST_ST['capital'],
-                              TEST_ST['area_sq_miles'],
-                              TEST_ST['name'],
-                              TEST_ST['region_id'])
+        qry.check_valid_state(
+            test_state['state_code'],
+            population,
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            test_state['region_id'],
+        )
 
 
-def test_check_valid_state_bad_region_id():
+def test_check_valid_state_bad_region_id(test_state):
     with pytest.raises(ValueError):
-        qry.check_valid_state(TEST_ST['state_code'],
-                              TEST_ST['population'],
-                              TEST_ST['capital'],
-                              TEST_ST['area_sq_miles'],
-                              TEST_ST['name'],
-                              'ZZ')
+        qry.check_valid_state(
+            test_state['state_code'],
+            test_state['population'],
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            'ZZ',
+        )
 
 
-def test_check_valid_state_code_too_short():
+def test_check_valid_state_code_too_short(test_state):
     with pytest.raises(ValueError):
-        qry.check_valid_state('',
-                              TEST_ST['population'],
-                              TEST_ST['capital'],
-                              TEST_ST['area_sq_miles'],
-                              TEST_ST['name'],
-                              TEST_ST['region_id'])
+        qry.check_valid_state(
+            '',
+            test_state['population'],
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            test_state['region_id'],
+        )
 
 
-def test_check_valid_state_code_too_long():
+def test_check_valid_state_code_too_long(test_state):
     with pytest.raises(ValueError):
-        qry.check_valid_state('X' * qry.STATE_CODE_LEN * 2,
-                              TEST_ST['population'],
-                              TEST_ST['capital'],
-                              TEST_ST['area_sq_miles'],
-                              TEST_ST['name'],
-                              TEST_ST['region_id'])
+        qry.check_valid_state(
+            'X' * qry.STATE_CODE_LEN * 2,
+            test_state['population'],
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            test_state['region_id'],
+        )
 
 
 @pytest.mark.skipif(sys.version_info < (3, 9),
                     reason='The project requires Python 3.9 or newer.')
-def test_create_unknown_region():
+def test_create_unknown_region(test_state):
     with pytest.raises(ValueError, match='does not exist'):
-        qry.create(TEST_ST['state_code'],
-                   TEST_ST['population'],
-                   TEST_ST['capital'],
-                   TEST_ST['area_sq_miles'],
-                   TEST_ST['name'],
-                   'ZZ')
+        qry.create(
+            test_state['state_code'],
+            test_state['population'],
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            'ZZ',
+        )
 
 
 def test_read_one():
@@ -134,8 +147,8 @@ def test_update_bad_latitude():
 
 
 def test_seed_data_has_csv_coordinates():
-    assert qry.STATE_TEST_DATA['AL']['latitude'] == 32.318231
-    assert qry.STATE_TEST_DATA['AK']['longitude'] == -154.493062
+    assert dbf.STATE_TEST_DATA['AL']['latitude'] == 32.318231
+    assert dbf.STATE_TEST_DATA['AK']['longitude'] == -154.493062
 
 
 @pytest.fixture
@@ -147,14 +160,17 @@ def neighborhood_in_al():
     qry.dbc.delete(qry.NEIGHBORHOODS_COLLECTION, {'id': doc['id']})
 
 
-def test_delete():
-    qry.create(TEST_ST['state_code'],
-               TEST_ST['population'],
-               TEST_ST['capital'],
-               TEST_ST['area_sq_miles'],
-               TEST_ST['name'], TEST_ST['region_id'])
-    assert qry.delete(TEST_ST['state_code']) is True
-    assert qry.read_one(TEST_ST['state_code']) is None
+def test_delete(test_state):
+    qry.create(
+        test_state['state_code'],
+        test_state['population'],
+        test_state['capital'],
+        test_state['area_sq_miles'],
+        test_state['name'],
+        test_state['region_id'],
+    )
+    assert qry.delete(test_state['state_code']) is True
+    assert qry.read_one(test_state['state_code']) is None
 
 
 def test_delete_state_with_neighborhoods(neighborhood_in_al):
@@ -182,15 +198,18 @@ def test_query():
         assert -180 <= state['longitude'] <= 180
 
 
-def test_create_is_readable_from_db():
-    qry.create(TEST_ST['state_code'],
-               TEST_ST['population'],
-               TEST_ST['capital'],
-               TEST_ST['area_sq_miles'],
-               TEST_ST['name'], TEST_ST['region_id'])
+def test_create_is_readable_from_db(test_state):
+    qry.create(
+        test_state['state_code'],
+        test_state['population'],
+        test_state['capital'],
+        test_state['area_sq_miles'],
+        test_state['name'],
+        test_state['region_id'],
+    )
     states = qry.read()
     ids = [state[qry.ID] for state in states]
-    assert TEST_ST['state_code'] in ids
+    assert test_state['state_code'] in ids
 
 
 DB_DOWN_CALLS = [
@@ -208,25 +227,29 @@ def test_db_down_returns_none(func_name, args):
         assert getattr(qry, func_name)(*args) is None
 
 
-def test_create_db_down_returns_none():
+def test_create_db_down_returns_none(test_state):
     with patch('states.query.is_db_up', return_value=False, autospec=True):
-        assert qry.create(TEST_ST['state_code'],
-                          TEST_ST['population'],
-                          TEST_ST['capital'],
-                          TEST_ST['area_sq_miles'],
-                          TEST_ST['name'],
-                          TEST_ST['region_id']) is None
-    assert qry.read_one(TEST_ST['state_code']) is None
+        assert qry.create(
+            test_state['state_code'],
+            test_state['population'],
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            test_state['region_id'],
+        ) is None
+    assert qry.read_one(test_state['state_code']) is None
 
 
-def test_check_valid_state_already_exists():
+def test_check_valid_state_already_exists(test_state):
     with pytest.raises(ValueError, match='already exists'):
-        qry.check_valid_state('AL',
-                              TEST_ST['population'],
-                              TEST_ST['capital'],
-                              TEST_ST['area_sq_miles'],
-                              TEST_ST['name'],
-                              TEST_ST['region_id'])
+        qry.check_valid_state(
+            'AL',
+            test_state['population'],
+            test_state['capital'],
+            test_state['area_sq_miles'],
+            test_state['name'],
+            test_state['region_id'],
+        )
 
 
 def test_update_with_no_changes_leaves_state_unchanged():
@@ -262,15 +285,17 @@ def test_update_rejects_empty_text(changes):
 
 
 @pytest.mark.parametrize('name, capital', [('', 'C'), ('N', '   ')])
-def test_create_rejects_empty_text(name, capital):
+def test_create_rejects_empty_text(name, capital, test_state):
     with pytest.raises(ValueError, match='non-empty string'):
-        qry.create(TEST_ST['state_code'],
-                   TEST_ST['population'],
-                   capital,
-                   TEST_ST['area_sq_miles'],
-                   name,
-                   TEST_ST['region_id'])
-    assert qry.read_one(TEST_ST['state_code']) is None
+        qry.create(
+            test_state['state_code'],
+            test_state['population'],
+            capital,
+            test_state['area_sq_miles'],
+            name,
+            test_state['region_id'],
+        )
+    assert qry.read_one(test_state['state_code']) is None
 
 
 @pytest.mark.parametrize('area', [0, -5, None, True, float('nan')])
@@ -281,25 +306,29 @@ def test_update_rejects_bad_area(area):
     assert qry.read_one('AL') == before
 
 
-def test_create_rejects_bad_area():
+def test_create_rejects_bad_area(test_state):
     with pytest.raises(ValueError, match='Area'):
-        qry.create(TEST_ST['state_code'],
-                   TEST_ST['population'],
-                   TEST_ST['capital'],
-                   -1,
-                   TEST_ST['name'],
-                   TEST_ST['region_id'])
-    assert qry.read_one(TEST_ST['state_code']) is None
+        qry.create(
+            test_state['state_code'],
+            test_state['population'],
+            test_state['capital'],
+            -1,
+            test_state['name'],
+            test_state['region_id'],
+        )
+    assert qry.read_one(test_state['state_code']) is None
 
 
-def test_create_trims_name_and_capital():
-    qry.create(TEST_ST['state_code'],
-               TEST_ST['population'],
-               '  Test Capital ',
-               TEST_ST['area_sq_miles'],
-               ' Test State  ',
-               TEST_ST['region_id'])
-    state = qry.read_one(TEST_ST['state_code'])
+def test_create_trims_name_and_capital(test_state):
+    qry.create(
+        test_state['state_code'],
+        test_state['population'],
+        '  Test Capital ',
+        test_state['area_sq_miles'],
+        ' Test State  ',
+        test_state['region_id'],
+    )
+    state = qry.read_one(test_state['state_code'])
     assert state['name'] == 'Test State'
     assert state['capital'] == 'Test Capital'
 

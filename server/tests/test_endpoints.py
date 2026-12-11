@@ -58,7 +58,7 @@ def test_stats():
     resp = TEST_CLIENT.get(ep.STATS_EP)
     assert resp.status_code == OK
     stats = resp.get_json()[ep.STATS_RESP]
-    assert stats['states'] == len(sqry.STATE_TEST_DATA)
+    assert stats['states'] == len(dbf.STATE_TEST_DATA)
     assert stats['regions'] == len(dbf.REGION_TEST_DATA)
     assert stats['neighborhoods'] == len(dbf.NEIGHBORHOOD_TEST_DATA)
     assert stats['properties'] == len(dbf.PROPERTY_TEST_DATA)
@@ -206,7 +206,7 @@ def new_state():
 
 
 def test_post_state(new_state):
-    with patch.dict(sqry.STATE_TEST_DATA):
+    with patch.dict(dbf.STATE_TEST_DATA):
         resp = TEST_CLIENT.post(ep.STATES_EP, json=new_state)
     assert resp.status_code == CREATED
     state = resp.get_json()[ep.STATE_RESP]

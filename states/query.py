@@ -7,7 +7,6 @@ import data.db_connect as dbc
 from data.db_connect import is_db_up
 from common.validation import is_finite_number, is_integer
 import regions.query as rqry
-from states.load import load_state_coordinates
 
 
 STATE_CODE_LEN = 2
@@ -19,72 +18,9 @@ STATES_CSV = os.path.join(os.path.dirname(__file__), 'raw_data', 'states.csv')
 UPDATABLE_FIELDS = ('name', 'capital', 'population', 'area_sq_miles',
                     'region_id', 'latitude', 'longitude')
 
-TEST_STATE = {
-    "state_code": "TS",
-    "population": 1000000,
-    "capital": "Test Capital",
-    "area_sq_miles": 50000,
-    "name": 'Test State',
-    "region_id": "NE",
-    "latitude": 40.0,
-    "longitude": -74.0,
-}
-
-STATE_TEST_DATA = {
-    "AL": {
-        "population": 4903185,
-        "capital": "Montgomery",
-        "area_sq_miles": 52420,
-        "name": 'Alabama',
-        "region_id": "SE",
-    },
-    "AK": {
-        "population": 731545,
-        "capital": "Juneau",
-        "area_sq_miles": 665384,
-        "name": 'Alaska',
-        "region_id": "MW",
-    },
-    "AZ": {
-        "population": 7278717,
-        "capital": "Phoenix",
-        "area_sq_miles": 113990,
-        "name": 'Arizona',
-        "region_id": "MW",
-    },
-    # Add more states as needed
-}
-
-
-def _apply_csv_coordinates(states):
-    """Attach latitude/longitude from states.csv onto matching seed rows."""
-    coords = load_state_coordinates(STATES_CSV)
-    for code, data in states.items():
-        if code in coords:
-            data['latitude'] = coords[code]['latitude']
-            data['longitude'] = coords[code]['longitude']
-    return states
-
-
-_apply_csv_coordinates(STATE_TEST_DATA)
-
 
 class StateHasNeighborhoodsError(Exception):
     """Raised when deleting a state that neighborhoods still reference."""
-
-
-def _state_docs():
-    """Copy STATE_TEST_DATA into documents whose id is the state code."""
-    return [{ID: code, **data} for code, data in STATE_TEST_DATA.items()]
-
-
-def _ensure_seeded():
-    """Insert STATE_TEST_DATA when the states collection is empty."""
-    dbc.connect_db()
-    if dbc.read(STATES_COLLECTION):
-        return
-    for doc in _state_docs():
-        dbc.create(STATES_COLLECTION, doc)
 
 
 def read():
@@ -98,7 +34,6 @@ def read():
     cached = cache.get(STATES_CACHE)
     if cached is not None:
         return cached
-    _ensure_seeded()
     cache.put(STATES_CACHE, dbc.read(STATES_COLLECTION))
     return cache.get(STATES_CACHE)
 
@@ -287,7 +222,6 @@ def delete(state_code: str):
     if not is_db_up():
         print("Database is down.")
         return None
-    _ensure_seeded()
     if dbc.read_one(NEIGHBORHOODS_COLLECTION,
                     {'state_id': state_code}) is not None:
         raise StateHasNeighborhoodsError(

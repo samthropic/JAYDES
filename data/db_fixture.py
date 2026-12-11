@@ -8,6 +8,7 @@ import neighborhoods.query as nqry
 import properties.query as pqry
 import regions.query as rqry
 import states.query as sqry
+from states.load import load_state_coordinates
 
 REGION_TEST_DATA = {
     "NE": {
@@ -26,6 +27,44 @@ REGION_TEST_DATA = {
         "description": "Midwestern United States",
     },
 }
+
+
+STATE_TEST_DATA = {
+    "AL": {
+        "population": 4903185,
+        "capital": "Montgomery",
+        "area_sq_miles": 52420,
+        "name": "Alabama",
+        "region_id": "SE",
+    },
+    "AK": {
+        "population": 731545,
+        "capital": "Juneau",
+        "area_sq_miles": 665384,
+        "name": "Alaska",
+        "region_id": "MW",
+    },
+    "AZ": {
+        "population": 7278717,
+        "capital": "Phoenix",
+        "area_sq_miles": 113990,
+        "name": "Arizona",
+        "region_id": "MW",
+    },
+}
+
+
+def _apply_csv_coordinates(states):
+    """Attach latitude/longitude from states.csv onto matching seed rows."""
+    coords = load_state_coordinates(sqry.STATES_CSV)
+    for code, data in states.items():
+        if code in coords:
+            data['latitude'] = coords[code]['latitude']
+            data['longitude'] = coords[code]['longitude']
+    return states
+
+
+_apply_csv_coordinates(STATE_TEST_DATA)
 
 
 NEIGHBORHOOD_TEST_DATA = {
@@ -141,7 +180,12 @@ def seed_regions():
 
 
 def seed_states():
-    sqry._ensure_seeded()
+    for state_code, data in STATE_TEST_DATA.items():
+        dbc.create(
+            sqry.STATES_COLLECTION,
+            {sqry.ID: state_code, **data},
+        )
+    cache.invalidate(sqry.STATES_CACHE)
 
 
 def seed_neighborhoods():
