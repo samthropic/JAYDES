@@ -392,8 +392,9 @@ class State(Resource):
     @api.response(HTTPStatus.SERVICE_UNAVAILABLE.value, 'Service Unavailable')
     def delete(self, state_id):
         """
-        The delete method will delete a state only when no neighborhoods
-        reference it.
+        The delete method will delete a state by its state id.
+
+        Only deletes a state when no neighborhoods reference it.
         """
         if not sqry.is_db_up():
             raise wz.ServiceUnavailable('Database may be down.')
