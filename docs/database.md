@@ -1,6 +1,6 @@
 # Database schema and local setup
 
-Application data belongs in MongoDB database `seDB`. All MongoDB access goes through `data/db_connect.py`. `states.query` and `regions.query` read, create, update, and delete documents in the `states` and `regions` collections. `STATE_TEST_DATA` and `REGION_TEST_DATA` are only the sample rows inserted when a collection is empty.
+Application data belongs in MongoDB database `seDB`. All MongoDB access goes through `data/db_connect.py`. `states.query`, `regions.query`,`neighborhoods.query`, and `properties.query` read, create, update, and delete documents in their respective collections without auto-seeding. Sample records for tests live in `data/db_fixture.py`.
 
 ## Collections
 
@@ -8,7 +8,7 @@ One collection per resource. State and region ids are 2-letter codes. Neighborho
 
 ### `states`
 
-Stored in the `states` collection. `STATE_TEST_DATA` in `states/query.py` is the seed copied in when that collection is empty.
+Stored in the `states` collection. State query operations do not insert sample records when the collection is empty. `STATE_TEST_DATA` in `data/db_fixture.py` provides sample records for tests (with coordinates attached from `states/raw_data/states.csv`).
 
 | Field | Required | Notes |
 |-------|----------|--------|
@@ -23,7 +23,7 @@ Stored in the `states` collection. `STATE_TEST_DATA` in `states/query.py` is the
 
 ### `regions`
 
-Stored in the `regions` collection. `REGION_TEST_DATA` in `regions/query.py` is the seed copied in when that collection is empty. A region is a multi-state area (Northeast, Southeast, Midwest), not a city.
+Stored in the `regions` collection. Region query operations do not insert sample records when the collection is empty. `REGION_TEST_DATA` in `data/db_fixture.py` provides sample records for tests. A region is a multi-state area (Northeast, Southeast, Midwest), not a city.
 
 A unique MongoDB index on `regions.id` is ensured before seeding and before
 creating a region, including when reads use cached data. Concurrent attempts
@@ -41,13 +41,13 @@ writes can proceed. Index creation does not remove existing records.
 
 ### `neighborhoods`
 
-Not in the repository yet. Jacob adds this collection.
+Stored in the `neighborhoods` collection. Neighborhood query operations do not insert sample records when the collection is empty. `NEIGHBORHOOD_TEST_DATA` in `data/db_fixture.py` provides sample records for tests.
 
 | Field | Required | Notes |
-|-------|----------|--------|
-| `id` | yes | Non-empty string |
-| `name` | yes | |
-| `state_id` | yes | `id` of an existing state |
+|-------|----------|-------|
+| `id` | yes | 36-character UUID string |
+| `name` | yes | Non-empty string |
+| `state_id` | yes | 2-letter `id` of an existing state |
 
 ### `properties`
 
@@ -100,7 +100,8 @@ to use its existing `CLOUD_MONGO` setting.
 
 The nested states endpoint and region deletion guard read the local `states`
 collection. Cloud states are not copied to the local database. Region sample
-data is inserted automatically when the local regions collection is empty.
+data is not inserted automatically when the local `regions` collection is empty;
+create regions via `POST /regions` or load sample data with `data.db_fixture.seed_regions()`.
 The server returns HTTP 503 when local MongoDB cannot be reached.
 
 `GET /health` pings local MongoDB without seeding or changing collections.
@@ -137,25 +138,23 @@ make all_tests
 
 `make all_tests` lints and runs pytest for `server`, `states`, `neighborhoods`, `regions`, `data`, and `properties`. The `data` tests check that state and region create, update, and delete are stored in `seDB`, and that those writes clear the in-memory cache. `common.mk` sets `CLOUD_MONGO=0` for those runs. GitHub Actions runs the same `make all_tests` target on push and pull request to `main` (`.github/workflows/main.yml`). After tests pass on a push to `main`, the workflow connects to `ssh.pythonanywhere.com` as `samthropic` and runs `rebuild.sh` in `~/JAYDES`. That script pulls `main`, installs `requirements.txt` into the `jaydes` virtualenv, and reloads the web app through the PythonAnywhere API. The deploy needs three repository secrets: `PA_SSH_KEY` (private key whose public key is in `~/.ssh/authorized_keys` on PythonAnywhere), `PA_SSH_PASSPHRASE` (that key's passphrase), and `PA_API_TOKEN` (used for the reload). To redeploy by hand, run `cd ~/JAYDES && ./rebuild.sh` in a PythonAnywhere Bash console.
 
-Each of those test runs uses `data/db_fixture.py`. Before a test, it clears properties, neighborhoods, states, and regions, then inserts the sample state and region rows. After the test, it clears those collections again. Local MongoDB must be running.
+Test runs use `data/db_fixture.py` (via each package's `conftest.py`) to clear collections, seed the required sample data before a test, and clear them again afterward. Local MongoDB must be running.
 
 ## Seeding
 
-`states.query`, `regions.query`, and `neighborhoods.query` insert mock
-records when a read finds the corresponding collection empty. Property query
-operations do not seed records; tests load property samples explicitly through
-`data.db_fixture.seed_properties()`. There is no separate seed script. The
-table lists the sample-data sources.
+Query modules (`states.query`, `regions.query`, `neighborhoods.query`, and
+`properties.query`) do not insert sample records when a collection is empty.
+All test sample data lives in `data/db_fixture.py` and is loaded explicitly via
+`seed_regions()`, `seed_states()`, `seed_neighborhoods()`, `seed_properties()`,
+or `seed_all()` / `reset_all()`. There is no separate seed script.
 
 | Collection | Source | What to load |
-|------------|--------|----------------|
-| `states` | `STATE_TEST_DATA` in `states/query.py` | `AL`, `AK`, `AZ`, including `name`, `capital`, `population`, `area_sq_miles`, and coordinates from `states.csv`. The dictionary key becomes `id`. |
-| `regions` | `REGION_TEST_DATA` in `regions/query.py` | `NE`, `SE`, `MW`, including `name`, `population`, and `description`. The dictionary key becomes `id`. |
-| `states` (coordinates) | `states/raw_data/states.csv` | Columns `Abbrev`, `Latitude`, `Longitude`, `State`. `states.load.load_state_coordinates()` supplies lat/long for matching seed rows. |
-| `neighborhoods` | `neighborhoods/query.py`, when it exists | At least five neighborhoods whose `state_id` is `AL`, `AK`, or `AZ`. |
-| `properties` (tests) | `PROPERTY_TEST_DATA` in `data/db_fixture.py` | Five sample properties; the dictionary key becomes `id`. Test setup loads them explicitly. The referenced neighborhood ids must exist in the neighborhoods collection. |
-
-`data/bkup/games.json` and `data/bkup/users.json` are backups of the old `gamesDB` database. They are not seed data for this API. Do not import them into `seDB`.
+|------------|--------|--------------|
+| `regions` | `REGION_TEST_DATA` in `data/db_fixture.py` | `NE`, `SE`, `MW`, including `name`, `population`, and `description`. The dictionary key becomes `id`. Ensures a unique index on `id`. |
+| `states` | `STATE_TEST_DATA` in `data/db_fixture.py` | `AL`, `AK`, `AZ`, including `name`, `capital`, `population`, `area_sq_miles`, and coordinates from `states.csv`. The dictionary key becomes `id`. |
+| `states` (coordinates) | `states/raw_data/states.csv` | Columns `Abbrev`, `Latitude`, `Longitude`, `State`. `states.load.load_state_coordinates()` supplies lat/long for matching seed rows in `data/db_fixture.py`. |
+| `neighborhoods` | `NEIGHBORHOOD_TEST_DATA` in `data/db_fixture.py` | Five sample neighborhoods; the UUID dictionary key becomes `id`. |
+| `properties` | `PROPERTY_TEST_DATA` in `data/db_fixture.py` | Five sample properties; the dictionary key becomes `id`. The referenced `neighborhood_id` values match `NEIGHBORHOOD_TEST_DATA`. |
 
 ## PythonAnywhere
 
