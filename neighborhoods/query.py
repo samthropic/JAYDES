@@ -72,12 +72,11 @@ def create(neighborhood_id: str, name: str, state_id: str):
     """
     Create a new neighborhood entry in the database.
     """
-    check_valid_neighborhood(neighborhood_id, name, state_id)
-
     if not dbc.is_db_up():
         print("Database is down.")
         return None
 
+    check_valid_neighborhood(neighborhood_id, name, state_id)
     doc = {
         "name": name,
         "state_id": state_id,
